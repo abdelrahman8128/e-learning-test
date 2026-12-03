@@ -18,7 +18,7 @@
       disturbed: false,   // layers mixed / sulfur disturbed — must reset
       sulfurAt: 0, sulfurAmt: null,
       spoiled: false,     // contents lost (splash / boil-over) — must reset
-      washStage: 0,       // cleanup: 0 dirty … 4 clean & in drying rack
+      washStage: 0,       // cleanup: 0 sample in tube · 1 sample discarded · 2 washed at the sink
       collected: false
     };
   };
@@ -50,7 +50,6 @@
       cat: {},          // category -> {errors, good}
       seen: {},         // one-off events (decision prompts, hints)
       cleanup: {
-        wiped: { bench1: false, bench2: false, bench3: false, bench4: false, hood: false },
         stool: 'aisle', // 'aisle' | 'stowed'
         returned: false,
         handsWashed: false

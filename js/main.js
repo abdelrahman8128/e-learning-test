@@ -204,7 +204,7 @@
     h += '<section class="card ppe"><h3>Your PPE</h3><div class="ppe-mini">' + UI.avatarSVG(p, S.phase === 'entry' ? S.belongings : null) + '</div><ul class="ppe-list">' +
       '<li class="' + (coatOk ? 'ok' : 'no') + '">🥼 Lab coat: ' + (p.coat ? (coatOk ? 'worn, fully buttoned' : 'NOT fully buttoned') : 'not worn') + '</li>' +
       '<li class="' + (p.gloves ? 'ok' : 'no') + '">🧤 Gloves: ' + (p.gloves ? 'on' : 'off') +
-      (S.phase === 'report' ? '' : p.gloves ? ' <button class="btn xs" data-act="ppe" data-v="gloves" title="Used gloves go in the clinical waste bin and cannot be re-worn">Remove &amp; discard</button>' :
+      (S.phase === 'report' ? '' : p.gloves ? ' <button class="btn xs" data-act="ppe" data-v="gloves" title="Used gloves are discarded and cannot be re-worn">Remove &amp; discard</button>' :
         (S.phase === 'entry' ? ' <small>— take a pair at the PPE station</small>' : ' <a href="#" class="xs-link" data-goto="ppe">Get a fresh pair →</a>')) + '</li>' +
       (S.usedGloves ? '<li class="muted">🗑️ Used pairs discarded: ' + S.usedGloves + '</li>' : '') +
       '<li class="' + (p.goggles ? 'ok' : 'no') + '">🥽 Goggles: ' + (p.goggles ? 'on' : 'off') +
@@ -350,7 +350,7 @@
       '<div class="intro-grid"><div>' +
       '<h3>In this practical you will</h3><ol><li>Pass a <strong>PPE inspection</strong> at the laboratory entrance.</li>' +
       '<li>Perform four tests in order: <strong>heat test</strong> (albumin), <strong>Benedict\'s</strong> (reducing sugars), <strong>Rothera\'s</strong> (ketone bodies, in the fume hood) and <strong>Hay\'s sulfur test</strong> (bile salts).</li>' +
-      '<li>Interpret every observation.</li><li>Clean up, wash glassware and return equipment.</li></ol>' +
+      '<li>Interpret every observation.</li><li>Discard all samples in the designated waste container, wash all used glassware and equipment at the sink, then hand the materials over to the laboratory technicians.</li></ol>' +
       '<h3>How to play</h3><ul><li>Click places on the <strong>floor plan</strong> to walk there.</li>' +
       '<li><strong>Drag</strong> equipment and reagents onto the test tube — or <strong>tap</strong> an item, then tap where it goes (tablets).</li>' +
       '<li>Every action is checked against the safety rules. Unsafe actions are stopped and explained; you can always correct them.</li>' +

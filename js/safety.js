@@ -71,13 +71,13 @@
   /* ---------- Gloves: used pairs are discarded, fresh pairs come from the glove box ---------- */
   var Gloves = L.Gloves = {};
 
-  /** Remove the gloves being worn: they go into the clinical waste bin and are never re-worn. */
+  /** Remove the gloves being worn: they are discarded and never re-worn. */
   Gloves.discard = function () {
     var S = L.S;
     if (!S.ppe.gloves) return false;
     S.ppe.gloves = false;
     S.usedGloves++;
-    L.UI.toast('Gloves peeled off inside-out into the clinical waste bin. Used gloves are never re-worn — take a fresh pair from the PPE station when you need gloves again.', 'info', 5000);
+    L.UI.toast('Gloves peeled off inside-out and discarded. Used gloves are never re-worn — take a fresh pair from the PPE station when you need gloves again.', 'info', 5000);
     L.requestRender();
     return true;
   };

@@ -1,15 +1,17 @@
 /* =========================================================================
-   cleanup.js — end-of-lab sequence: burners off, cool, collect tubes in a
-   rack, empty mixtures into the correct waste container, wash, rack,
-   return equipment, clean benches, clear pathways, remove gloves, wash
-   hands. The session cannot finish until all are done.
+   cleanup.js — end-of-lab sequence. Waste and cleaning follow three
+   steps only, the same for every experiment:
+   1. discard all samples in the designated waste container,
+   2. wash all used glassware and equipment at the sink,
+   3. hand the materials over to the laboratory technicians.
+   Safety items (burners off, cooling, carrying rack, clear pathway,
+   gloves off, hand washing) complete the session.
    ========================================================================= */
 (function (L) {
   'use strict';
 
   var Cleanup = L.Cleanup = {};
   var UI = L.UI, Safety = L.Safety;
-  var BENCHES = ['bench1', 'bench2', 'bench3', 'bench4', 'hood'];
 
   function S() { return L.S; }
   function liveTubes() { return S().exps.filter(function (e) { return e.tube.loc !== 'disposed'; }); }
@@ -20,7 +22,7 @@
       title: '🧽 All four tests complete — cleanup time',
       body: '<p>Before you can leave, complete the cleanup sequence. Your task list (left) tracks each item:</p><ol class="clean-list">' +
         Cleanup.tasks().map(function (t) { return '<li>' + t.text + '</li>'; }).join('') + '</ol>' +
-        '<p class="tiny">Tubes go into the <strong>carrying rack</strong> — never carry them loose. Reaction mixtures go into the labelled containers at the <strong>waste station</strong>, not down the sink. The sink is for washing emptied tubes; the technician takes the equipment back.</p>',
+        '<p class="tiny"><strong>Waste and cleaning:</strong> 1. Discard all samples in the designated waste container. 2. Wash all used glassware and equipment at the sink. 3. Hand over the materials to the laboratory technicians after washing. Carry tubes in the <strong>carrying rack</strong>.</p>',
       buttons: [{ label: 'Start cleanup', cls: 'primary' }]
     });
   };
@@ -31,11 +33,9 @@
       { id: 'burners', text: 'Turn off all Bunsen burners', done: !S().burners.bench1.lit && !S().burners.bench2.lit },
       { id: 'cool', text: 'Allow heated tubes to cool before handling', done: tubes.every(function (e) { return e.tube.temp < 40; }) },
       { id: 'collect', text: 'Collect every tube into the carrying rack (no loose tubes)', done: tubes.every(function (e) { return e.tube.loc === 'carry' || e.tube.loc === 'returned'; }) },
-      { id: 'waste', text: 'Empty each reaction mixture into the correct waste container', done: tubes.every(function (e) { return e.tube.washStage >= 1; }) },
-      { id: 'wash', text: 'Wash each emptied tube at the sink (brush, rinse)', done: tubes.every(function (e) { return e.tube.washStage >= 3; }) },
-      { id: 'rack', text: 'Stand the washed tubes inverted in the rack', done: tubes.every(function (e) { return e.tube.washStage >= 4; }) },
-      { id: 'return', text: 'Return the rack and equipment to the technician', done: c.returned },
-      { id: 'wipe', text: 'Clean all four benches and the fume hood', done: BENCHES.every(function (b) { return c.wiped[b]; }) },
+      { id: 'waste', text: 'Discard all samples in the designated waste container', done: tubes.every(function (e) { return e.tube.washStage >= 1; }) },
+      { id: 'wash', text: 'Wash all used glassware and equipment at the sink', done: tubes.every(function (e) { return e.tube.washStage >= 2; }) },
+      { id: 'return', text: 'Hand over the materials to the laboratory technicians', done: c.returned },
       { id: 'path', text: 'Keep entrance & exit pathways clear', done: c.stool === 'stowed' },
       { id: 'hands', text: 'Finally, remove gloves and wash hands', done: !S().ppe.gloves && c.handsWashed }
     ];
@@ -68,8 +68,6 @@
       h += '<div class="zone burner-zone"><div class="zone-ico">' + UI.icon.burner(b.lit) + '</div><div class="zone-lbl">Bunsen burner — ' + (b.lit ? '<strong class="red">still lit</strong>' : 'off') + '</div>' +
         (b.lit ? '<button class="btn sm danger" data-act="burner-off">Turn off gas</button>' : '') + '</div>';
     }
-    h += '<div class="bench-surface ' + (c.wiped[station] ? 'clean' : 'dirty') + '"><span>' + (c.wiped[station] ? '✨ Bench surface clean' : '💧 Drips and stains on the bench') + '</span>' +
-      (c.wiped[station] ? '' : '<button class="btn sm" data-act="c-wipe" data-v="' + station + '">🧽 Wipe bench with disinfectant</button>') + '</div>';
     h += '</div></div></div>';
     if (station === 'hood') h = h.replace('class="bench cleanup"', 'class="bench cleanup hood-clean"');
     return h;
@@ -77,73 +75,67 @@
 
   function carried() { return S().exps.filter(function (e) { return e.tube.loc === 'carry'; }); }
 
-  // washStage: 0 = contains mixture · 1 = emptied at the waste station · 2 scrubbed · 3 rinsed · 4 drained
+  // washStage: 0 = contains the sample · 1 = sample discarded in the designated waste container · 2 = washed at the sink
   var WASH = [
-    { label: 'Empty the reaction mixture into the correct waste container' },
-    { label: 'Scrub with a test-tube brush and detergent' },
-    { label: 'Rinse with tap water, then distilled water' },
-    { label: 'Stand inverted in the drying rack to drain' }
+    { label: 'Discard the sample in the designated waste container' },
+    { label: 'Wash at the sink' }
   ];
 
   Cleanup.sinkView = function () {
     var c = S().cleanup, phase = S().phase;
     var h = '<div class="panel sink-view"><h2>🚰 Sink & washing station</h2>';
     if (phase !== 'cleanup') {
-      return h + '<p>Glassware is washed here at the end of the practical. Do not bring tubes here during the experiments.</p></div>';
+      return h + '<p>After the experiments, wash all used glassware and equipment here.</p></div>';
     }
     var here = carried();
     if (!here.length && !c.returned) h += '<p>Collect the used tubes in your carrying rack and bring them here.</p>';
     here.forEach(function (e) {
       var t = e.tube, d = L.expDef(e.id);
       h += '<div class="wash-row"><div class="tube-wrap static sm">' + UI.tubeSVG(L.Exp.visual(e)) + '</div><div class="wash-body"><strong>Tube from Experiment ' + d.num + '</strong> <span class="temp">' + Math.round(t.temp) + ' °C</span>' +
-        (t.washStage === 0 ? '<p class="tiny">Still contains the reaction mixture.</p>' : '<p class="tiny">Emptied at the waste station.</p>') +
+        (t.washStage === 0 ? '<p class="tiny">Still contains the sample.</p>' : '<p class="tiny">Sample discarded in the designated waste container.</p>') +
         '<div class="wash-steps">' +
-        (t.washStage === 0 ? '<button class="btn sm" data-act="c-sinkpour" data-v="' + e.id + '">Pour the contents down the sink</button>' : '') +
+        (t.washStage === 0 ? '<button class="btn sm" data-act="c-sinkpour" data-v="' + e.id + '">Pour the sample down the sink</button>' : '') +
         WASH.slice(1).map(function (w, k) {
           var i = k + 1;
           return '<button class="btn sm ' + (t.washStage > i ? 'done' : '') + '" data-act="c-wash" data-v="' + e.id + '" data-i="' + i + '"' + (t.washStage > i ? ' disabled' : '') + '>' + (t.washStage > i ? '✔ ' : '') + w.label + '</button>';
         }).join('') + '</div></div></div>';
     });
     h += '<div class="hand-wash"><h3>Personal hygiene (last)</h3>' +
-      '<button class="btn" data-act="c-gloves"' + (S().ppe.gloves ? '' : ' disabled') + '>' + (S().ppe.gloves ? '🧤 Remove gloves into the clinical waste bin' : '✔ Gloves removed') + '</button> ' +
+      '<button class="btn" data-act="c-gloves"' + (S().ppe.gloves ? '' : ' disabled') + '>' + (S().ppe.gloves ? '🧤 Remove gloves' : '✔ Gloves removed') + '</button> ' +
       '<button class="btn" data-act="c-hands"' + (c.handsWashed ? ' disabled' : '') + '>' + (c.handsWashed ? '✔ Hands washed' : '🧼 Wash hands with soap and water') + '</button></div>';
     return h + '</div>';
   };
 
-  /** Chemical waste station: labelled containers; each mixture must go into the right one. */
+  /** One designated waste container for all samples. */
   Cleanup.wasteView = function () {
-    var W = L.WASTE, phase = S().phase;
-    var bins = '<div class="waste-bins">' + W.containers.map(function (c) {
-      return '<div class="waste-bin"><span class="big-ico">' + c.icon + '</span><strong>' + c.label + '</strong><small>' + c.sub + '</small></div>';
-    }).join('') + '</div>';
-    var h = '<div class="panel waste-view"><h2>🗑️ Chemical waste station</h2>' +
-      '<p>Reaction mixtures are never poured down the sink. Read the labels and empty each mixture into the container it belongs in.</p>' + bins;
-    if (phase !== 'cleanup') return h + '<p class="tiny">You will dispose of your reaction mixtures here during cleanup.</p></div>';
+    var phase = S().phase;
+    var h = '<div class="panel waste-view"><h2>🗑️ Designated waste container</h2>' +
+      '<p>Discard all samples in the designated waste container after completing the experiments.</p>' +
+      '<div class="waste-bins"><div class="waste-bin"><span class="big-ico">🗑️</span><strong>Designated waste container</strong><small>All samples</small></div></div>';
+    if (phase !== 'cleanup') return h + '</div>';
     var here = carried().filter(function (e) { return e.tube.washStage === 0; });
     var done = carried().filter(function (e) { return e.tube.washStage >= 1; });
     if (!carried().length) h += '<p>Bring your used tubes here in the carrying rack.</p>';
     here.forEach(function (e) {
       var d = L.expDef(e.id);
       h += '<div class="waste-row"><div class="tube-wrap static sm">' + UI.tubeSVG(L.Exp.visual(e)) + '</div><div class="wash-body">' +
-        '<strong>Tube from Experiment ' + d.num + ' — ' + d.title + '</strong><p class="tiny">Contains ' + W.describe[e.id] + '. Empty it into:</p>' +
-        '<div class="wash-steps">' + W.containers.map(function (c) {
-          return '<button class="btn sm" data-act="c-waste" data-v="' + e.id + '" data-w="' + c.id + '">' + c.icon + ' ' + c.label + '</button>';
-        }).join('') + '</div></div></div>';
+        '<strong>Tube from Experiment ' + d.num + ' — ' + d.title + '</strong><p class="tiny">Contains ' + L.WASTE.describe[e.id] + '.</p>' +
+        '<div class="wash-steps"><button class="btn sm" data-act="c-waste" data-v="' + e.id + '">🗑️ Discard the sample</button></div></div></div>';
     });
     done.forEach(function (e) {
-      h += '<p class="tiny">✔ Experiment ' + L.expDef(e.id).num + ' mixture disposed of. Take the empty tube to the sink to wash it.</p>';
+      h += '<p class="tiny">✔ Experiment ' + L.expDef(e.id).num + ' sample discarded. Wash the tube at the sink.</p>';
     });
     return h + '</div>';
   };
 
   Cleanup.techView = function () {
     var phase = S().phase, c = S().cleanup;
-    var h = '<div class="panel tech-view"><div class="person">🧑‍🔧</div><h2>Laboratory technician — equipment return</h2>';
-    if (phase !== 'cleanup') return h + '<p>“Equipment for today\'s practical is already on your benches. Bring the rack and equipment back to me at the end of the session.”</p></div>';
-    if (c.returned) return h + '<p>“All equipment received — thank you. Make sure the benches are clean and the pathways are clear before you sign out.”</p></div>';
-    h += '<p>“Bring me your rack of clean tubes, the test tube holders and the pipettes.”</p>' +
+    var h = '<div class="panel tech-view"><div class="person">🧑‍🔧</div><h2>Laboratory technicians — hand-over</h2>';
+    if (phase !== 'cleanup') return h + '<p>“Hand the materials over to us after washing them at the end of the session.”</p></div>';
+    if (c.returned) return h + '<p>“All materials received — thank you.”</p></div>';
+    h += '<p>“Hand over the washed glassware and equipment here.”</p>' +
       '<div class="zone tech-drop" data-drop="technician">' + UI.icon.rack(carried().length) + '<span>Hand over here</span></div>' +
-      '<button class="btn primary" data-act="c-return">↩ Return rack & equipment</button>';
+      '<button class="btn primary" data-act="c-return">↩ Hand over the materials</button>';
     return h + '</div>';
   };
 
@@ -185,21 +177,21 @@
     liveTubes().forEach(function (e) {
       var d = L.expDef(e.id);
       if (e.tube.loc !== 'carry') problems.push('The tube from Experiment ' + d.num + ' is still at ' + (L.STATIONS[e.tube.where] ? L.STATIONS[e.tube.where].name : 'its bench') + '.');
-      else if (e.tube.washStage < 4) problems.push('The tube from Experiment ' + d.num + ' has not been washed and drained.');
+      else if (e.tube.washStage < 2) problems.push('The tube from Experiment ' + d.num + ' has not been washed at the sink.');
     });
     if (problems.length) {
       return Safety.tech({
         id: 'return-incomplete', cat: 'cleanup', points: 2, rule: 'cleanup',
-        title: 'Equipment not ready to return',
-        action: 'The technician will not accept the rack yet: ' + problems.join(' '),
-        consequence: 'Equipment left scattered or dirty becomes a hazard and a contamination risk for the next class.',
-        fix: 'Collect every tube in the carrying rack, wash them at the sink, then return the rack.', modal: true
+        title: 'Materials not ready to hand over',
+        action: 'The technicians will not accept the materials yet: ' + problems.join(' '),
+        consequence: 'Materials are handed over only after the samples are discarded and everything is washed.',
+        fix: 'Discard all samples in the designated waste container, wash everything at the sink, then hand the materials over.', modal: true
       });
     }
     c.returned = true;
     liveTubes().forEach(function (e) { e.tube.loc = 'returned'; e.tube.where = 'tech'; });
-    L.Score.good('returned', 'Returned clean equipment to the technician', 'cleanup', 2);
-    UI.toast('Rack, holders and pipettes returned to the technician.', 'good');
+    L.Score.good('returned', 'Handed the washed materials over to the laboratory technicians', 'cleanup', 2);
+    UI.toast('Materials handed over to the laboratory technicians.', 'good');
   }
 
   Cleanup.act = function (name, el) {
@@ -214,56 +206,31 @@
       UI.toast('Holding a loose tube. Put it in the carrying rack before you walk anywhere.', 'info');
       return;
     }
-    if (name === 'c-wipe') {
-      var st = el.dataset.v;
-      if (!Safety.requireGloves('wipe the bench with disinfectant')) return;
-      var left = S().exps.filter(function (e) { return e.tube.where === st && ['rack', 'hand', 'holder'].indexOf(e.tube.loc) !== -1; });
-      if (left.length) { UI.toast('Clear the equipment from the bench first — move the tube to your carrying rack.', 'info'); return; }
-      var b = S().burners[st];
-      if (b && b.lit) {
-        return Safety.flag({ id: 'wipe-lit', rule: 'burner', cat: 'cleanup', severity: 'major', title: 'Disinfectant near a lit burner',
-          action: 'You started wiping the bench with alcohol-based disinfectant while the burner was still lit.',
-          consequence: 'Alcohol vapour and soaked wipes are flammable — the flame can ignite them and your sleeve.',
-          fix: 'Turn off the burner first, then wipe the bench.' });
-      }
-      c.wiped[st] = true;
-      L.Score.good('wipe-' + st, 'Cleaned ' + L.STATIONS[st].name, 'cleanup');
-      return;
-    }
     if (name === 'c-sinkpour') {
       var es = L.exp(el.dataset.v);
-      return Safety.flag({ id: 'sink-pour-' + es.id, rule: 'waste', cat: 'waste', severity: 'major', title: 'Reaction mixture poured toward the sink — stopped',
-        action: 'You tried to pour the ' + L.WASTE.describe[es.id] + ' down the sink.',
-        consequence: L.WASTE.why[es.id] + ' Chemical and biological waste poured into drains contaminates water and can react with other residues in the pipes.',
-        fix: 'Carry the tube in the rack to the chemical waste station and choose the correct container.' });
+      return Safety.flag({ id: 'sink-pour-' + es.id, rule: 'waste', cat: 'waste', severity: 'major', title: 'Sample taken to the sink — stopped',
+        action: 'You tried to pour the sample down the sink.',
+        consequence: 'Samples are discarded only in the designated waste container.',
+        fix: 'Take the tube to the designated waste container first, then wash it at the sink.' });
     }
     if (name === 'c-waste') {
-      var ew = L.exp(el.dataset.v), tw = ew.tube, choice = el.dataset.w;
+      var ew = L.exp(el.dataset.v), tw = ew.tube;
       if (S().station !== 'waste' || tw.loc !== 'carry' || tw.washStage !== 0) return;
-      if (!Safety.requireGloves('empty a reaction mixture into the waste')) return;
+      if (!Safety.requireGloves('discard a sample')) return;
       if (tw.temp >= 45) { UI.toast('The tube is still hot — let it cool before handling it.', 'warn'); return; }
-      var right = L.WASTE.route[ew.id];
-      var cont = L.WASTE.containers.filter(function (c) { return c.id === choice; })[0];
-      if (choice !== right) {
-        return Safety.tech({ id: 'waste-wrong-' + ew.id + '-' + choice, cat: 'waste', points: 3, rule: 'waste', modal: true,
-          title: 'Wrong waste container',
-          action: 'You tried to empty the ' + L.WASTE.describe[ew.id] + ' into the “' + cont.label + '” container.',
-          consequence: 'Waste is segregated so that incompatible materials are never mixed and each stream is treated correctly. ' + L.WASTE.why[ew.id],
-          fix: 'Read the container labels again and choose the correct one for this mixture.' });
-      }
-      tw.washStage = 1; tw.contents = {}; tw.wasteIn = choice;
-      L.Score.good('waste-' + ew.id, 'Disposed of the Experiment ' + L.expDef(ew.id).num + ' mixture in the correct waste container', 'waste', 1);
-      UI.toast('Emptied into “' + cont.label + '”. ' + L.WASTE.why[ew.id], 'good', 5000);
+      tw.washStage = 1; tw.contents = {};
+      L.Score.good('waste-' + ew.id, 'Discarded the Experiment ' + L.expDef(ew.id).num + ' sample in the designated waste container', 'waste', 1);
+      UI.toast('Sample discarded in the designated waste container.', 'good');
       return;
     }
     if (name === 'c-wash') {
       var e2 = L.exp(el.dataset.v), i = +el.dataset.i, t = e2.tube;
       if (!Safety.requireGloves('wash used test tubes')) return;
       if (t.washStage === 0) {
-        return Safety.tech({ id: 'wash-before-waste', cat: 'waste', points: 1, rule: 'waste', title: 'Tube still contains the reaction mixture',
-          action: 'You tried to wash a tube that still contains its reaction mixture.',
-          consequence: 'The mixture must first go into the correct container at the chemical waste station — washing it out would send it down the drain.',
-          fix: 'Take the tube to the chemical waste station first.' });
+        return Safety.tech({ id: 'wash-before-waste', cat: 'waste', points: 1, rule: 'waste', title: 'Tube still contains the sample',
+          action: 'You tried to wash a tube that still contains its sample.',
+          consequence: 'Samples are discarded in the designated waste container first; the glassware is washed afterwards.',
+          fix: 'Take the tube to the designated waste container first.' });
       }
       if (t.temp >= 45) {
         L.Score.violation({ id: 'thermal-shock', rule: 'hot_glass', cat: 'cleanup', severity: 'minor', title: 'Cold water on hot glass',
@@ -271,13 +238,13 @@
         return L.Incident.breakTube(e2, 'thermal');
       }
       if (i !== t.washStage) {
-        return Safety.tech({ id: 'wash-order', cat: 'cleanup', points: 1, title: 'Washing steps out of order',
+        return Safety.tech({ id: 'wash-order', cat: 'cleanup', points: 1, title: 'Steps out of order',
           action: 'You tried to "' + WASH[i].label.toLowerCase() + '" before "' + WASH[t.washStage].label.toLowerCase() + '".',
-          consequence: 'Glassware is emptied first, then scrubbed, then rinsed (tap then distilled water) and finally drained — otherwise residues remain and contaminate the next experiment.',
-          fix: 'Follow the washing steps in order.' });
+          consequence: 'Discard the sample first, then wash the glassware at the sink.',
+          fix: 'Follow the steps in order.' });
       }
       t.washStage++;
-      if (t.washStage === 4) L.Score.good('washed-' + e2.id, 'Washed a test tube following the protocol', 'cleanup');
+      if (t.washStage === 2) L.Score.good('washed-' + e2.id, 'Washed a test tube at the sink', 'cleanup');
       return;
     }
     if (name === 'c-gloves') {
@@ -285,7 +252,7 @@
       var pending = Cleanup.tasks().filter(function (t) { return !t.done && t.id !== 'hands' && t.id !== 'path'; });
       var doIt = function () { L.Gloves.discard(); };
       if (pending.length) {
-        UI.modal({ title: 'Remove gloves now?', body: '<p>You still have cleanup tasks that involve handling used glassware, waste or disinfectant:</p><ul>' +
+        UI.modal({ title: 'Remove gloves now?', body: '<p>You still have cleanup tasks that involve handling used glassware or samples:</p><ul>' +
           pending.map(function (p) { return '<li>' + p.text + '</li>'; }).join('') + '</ul><p>If you remove them now, you will need a fresh pair from the PPE station to continue.</p>',
           buttons: [{ label: 'Keep gloves on' }, { label: 'Remove and discard them', onClick: doIt }] });
         return;

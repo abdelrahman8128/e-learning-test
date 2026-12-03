@@ -49,7 +49,7 @@
           fb: 'Correct. Stopping, keeping clear and reporting immediately protects you and everyone nearby. Only authorised staff clean up broken glass and urine spills.' },
         { v: 'pickup', label: 'Pick up the broken glass carefully with your gloved hands.',
           v2: { id: 'glass-pickup', rule: 'broken_touch', title: 'Picking up broken glass',
-            consequence: 'Glass fragments cut through gloves easily, and the cut is contaminated with urine — a route for infection. Only authorised staff with a brush, dustpan and broken-glass bin clean breakages.' } },
+            consequence: 'Glass fragments cut through gloves easily, and the cut is contaminated with urine — a route for infection. Only authorised staff with a brush and dustpan clean breakages.' } },
         { v: 'continue', label: 'Continue the experiment and deal with the glass at the end of the session.',
           v2: { id: 'glass-continue', rule: 'broken_conceal', title: 'Continuing next to broken glass',
             consequence: 'Working beside broken glass exposes you and others to cuts, the spill spreads, and nobody responsible knows the hazard is there.' } },
@@ -66,7 +66,7 @@
           fb: 'Correct. The area stays out of bounds until authorised staff have removed the glass, disinfected the spill and cleared it.' },
         { v: 'help', label: 'Help the technician by picking up the large pieces of glass.',
           v2: { id: 'glass-help', rule: 'broken_touch', title: 'Handling broken glass to help',
-            consequence: 'Even with good intentions, untrained handling causes cuts and contamination. The technician has the right tools and the broken-glass bin.' } },
+            consequence: 'Even with good intentions, untrained handling causes cuts and contamination. The technician has the right tools.' } },
         { v: 'resume', label: 'Return to your bench and carry on working around the glass.',
           v2: { id: 'glass-resume', rule: 'broken_conceal', title: 'Working in the affected area',
             consequence: 'The area must be cleared before anyone works there — you could kneel or lean on fragments and spread the spill.' } },
@@ -119,7 +119,7 @@
         questionHTML(inc, 'report');
     } else if (inc.stage === 'reported') {
       html += '<h2>👩‍🔬 Lab TA</h2>' + shards +
-        '<blockquote>“Thank you for telling me. I\'ve noted the incident and the technician is on the way with a brush, dustpan and the broken-glass bin.”</blockquote>' +
+        '<blockquote>“Thank you for telling me. I\'ve noted the incident and the technician is on the way with a brush and dustpan.”</blockquote>' +
         questionHTML(inc, 'clear');
     } else if (inc.stage === 'waiting') {
       var pct = Math.min(100, Math.round(100 * (Date.now() - inc.waitStart) / CLEAN_MS));

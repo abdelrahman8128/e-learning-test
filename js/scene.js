@@ -36,7 +36,7 @@
   Scene.stationChips = function () {
     var s = S(), target = Scene.targetStation();
     var short = { entrance: '🚪 Entrance', bench1: '1 · Heat', bench2: '2 · Benedict', bench3: '3 · Rothera', bench4: '4 · Hay',
-      hood: '🌀 Fume hood', laminar: 'Laminar', ppe: '🧤 PPE station', sink: '🚰 Sink', waste: '🗑️ Waste', tech: '🧑‍🔧 Technician', ta: '👩‍🔬 TA' };
+      hood: '🌀 Fume hood', laminar: 'Laminar', ppe: '🧤 PPE station', sink: '🚰 Sink', waste: '🗑️ Waste', tech: '🧑‍🔧 Technicians', ta: '👩‍🔬 TA' };
     return Object.keys(short).map(function (id) {
       var done = /^bench(\d)$/.test(id) && s.exps[+id.slice(5) - 1].done;
       return '<button class="chip' + (s.station === id ? ' here' : '') + (target === id && s.station !== id ? ' target' : '') + '" data-goto="' + id + '"' +
@@ -57,8 +57,8 @@
       '<rect x="988" y="204" width="10" height="50" class="exit"/><text x="982" y="218" text-anchor="end" class="exit-lbl">EMERGENCY EXIT</text>' +
       stationRect('entrance', 8, 10, 110, 180, 'Entrance', 'PPE area & lockers', 'ppe' + tag('entrance')) +
       stationRect('sink', 140, 12, 80, 48, 'Sink', 'washing', 'util') +
-      stationRect('waste', 230, 12, 92, 48, 'Waste', 'chemical waste', 'util waste' + tag('waste')) +
-      stationRect('tech', 332, 12, 92, 48, 'Technician', 'equipment return', 'util') +
+      stationRect('waste', 230, 12, 92, 48, 'Waste', 'all samples', 'util waste' + tag('waste')) +
+      stationRect('tech', 332, 12, 92, 48, 'Technicians', 'hand-over', 'util') +
       stationRect('ta', 434, 12, 92, 48, 'Lab TAs', 'help & reporting', 'util') +
       stationRect('ppe', 536, 12, 92, 48, 'PPE station', 'glove box', 'util ppe-st' + tag('ppe')) +
       '<g class="decor"><rect x="640" y="12" width="140" height="48" rx="6"/><text x="710" y="34" text-anchor="middle" class="lbl">Stock reagents</text><text x="710" y="49" text-anchor="middle" class="sub">do not move</text></g>' +
@@ -381,11 +381,11 @@
       fix: 'Carry the rack to the chemical fume hood (top right of the floor plan).' });
   };
 
-  /** In-lab PPE station: glove box (fresh pairs) and the clinical waste bin for used gloves. */
+  /** In-lab PPE station: glove box (fresh pairs) and the bin for used gloves. */
   Scene.ppeView = function () {
     var s = S(), p = s.ppe;
     return '<div class="panel ppe-station"><h2>🧤 PPE station</h2>' +
-      '<p>Fresh gloves are kept here. Used gloves are never re-worn: they go in the clinical waste bin and you take a new pair.</p>' +
+      '<p>Fresh gloves are kept here. Used gloves are never re-worn: they are discarded and you take a new pair.</p>' +
       '<div class="ppe-st-grid">' +
       '<div class="glovebox"><span class="big-ico">🧤</span><strong>Glove box</strong><small>Nitrile gloves — single use</small>' +
       '<button class="btn" data-act="take-gloves"' + (p.gloves ? ' disabled' : '') + '>' + (p.gloves ? 'You are wearing gloves' : 'Take a fresh pair and put them on') + '</button></div>' +

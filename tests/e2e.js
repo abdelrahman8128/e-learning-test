@@ -365,40 +365,35 @@ async function finishHeat() { await page.click('.heat-modal .modal-foot .btn.pri
   ok(await hasViolation('loose-tube'), 'loose tube in cleanup blocked');
   await closeModals();
   await drag('[data-drag="ctube:albumin"]', '[data-drop="carry-rack"]');
-  await act('c-wipe', 'bench1');
   for (const st of ['bench2', 'hood', 'bench4']) {
     await goto(st);
     const id = { bench2: 'benedict', hood: 'rothera', bench4: 'hay' }[st];
     if (await page.$('#station [data-act="burner-off"]')) await act('burner-off');
     await drag('[data-drag="ctube:' + id + '"]', '[data-drop="carry-rack"]');
-    await act('c-wipe', st);
   }
-  await goto('bench3'); await act('c-wipe', 'bench3');
   await goto('tech'); await act('c-return');
   ok(!(await S()).cleanup.returned, 'technician refuses unwashed tubes');
   await closeModals();
   await goto('sink');
   await act('c-sinkpour', 'benedict');
-  ok(await hasViolation('sink-pour-benedict') && (await S()).exps[1].tube.washStage === 0, 'pouring a reaction mixture down the sink is blocked');
+  ok(await hasViolation('sink-pour-benedict') && (await S()).exps[1].tube.washStage === 0, 'pouring a sample down the sink is blocked');
   await closeModals();
   await page.click('#station [data-act="c-wash"][data-v="albumin"][data-i="1"]'); await wait(100);
-  ok(await hasTech('wash-before-waste'), 'tubes cannot be washed before the mixture is disposed of');
+  ok(await hasTech('wash-before-waste'), 'tubes cannot be washed before the sample is discarded');
   await closeModals();
   await goto('waste');
-  await page.click('#station [data-act="c-waste"][data-v="benedict"][data-w="bio"]'); await wait(120);
-  ok(await hasTech('waste-wrong-benedict-bio') && (await S()).exps[1].tube.washStage === 0, 'wrong waste container is explained and refused');
-  await closeModals();
-  const route = await page.evaluate(() => Lab.WASTE.route);
+  ok((await page.$$('#station .waste-bin')).length === 1, 'one designated waste container for all samples');
   for (const id of ['albumin', 'benedict', 'rothera', 'hay']) {
-    await page.click('#station [data-act="c-waste"][data-v="' + id + '"][data-w="' + route[id] + '"]'); await wait(100);
+    await page.click('#station [data-act="c-waste"][data-v="' + id + '"]'); await wait(100);
   }
-  ok((await S()).exps.every(e => e.tube.washStage >= 1), 'each mixture emptied into its designated waste container');
+  ok((await S()).exps.every(e => e.tube.washStage === 1), 'every sample discarded in the designated waste container');
   await goto('sink');
   for (const id of ['albumin', 'benedict', 'rothera', 'hay']) {
-    for (let i = 1; i < 4; i++) await page.click('#station [data-act="c-wash"][data-v="' + id + '"][data-i="' + i + '"]');
+    await page.click('#station [data-act="c-wash"][data-v="' + id + '"][data-i="1"]');
   }
   await goto('tech'); await act('c-return');
-  ok((await S()).cleanup.returned, 'equipment returned');
+  ok((await S()).exps.every(e => e.tube.washStage === 2), 'all glassware washed at the sink');
+  ok((await S()).cleanup.returned, 'materials handed over to the technicians');
   await page.click('#map .stool'); await choose('Push it');
   await goto('sink'); await act('c-gloves');
   const sg = await S();

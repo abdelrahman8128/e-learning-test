@@ -67,7 +67,7 @@
     var t = exp.tube, c = t.contents, v = { layers: [] }, s = sc(), now = Date.now();
     if (t.loc === 'broken' || t.loc === 'disposed') return null;
     if (t.washStage >= 1) {
-      v.layers = t.washStage < 3 ? [{ from: 0, to: 0.6, color: '#dfe9f1', op: 0.6 }] : [];
+      v.layers = t.washStage < 2 ? [{ from: 0, to: 0.6, color: '#dfe9f1', op: 0.6 }] : [];
       return v;
     }
     v.hot = t.temp >= 45;
